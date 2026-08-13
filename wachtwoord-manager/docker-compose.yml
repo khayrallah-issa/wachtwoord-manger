@@ -1,0 +1,47 @@
+services:
+
+  # ── PHP + Apache webserver ──────────────────────────────
+  web:
+    build: .
+    ports:
+      - "8080:80"          # Bezoek http://localhost:8080
+    volumes:
+      - .:/var/www/html    # Live reload: wijzigingen zichtbaar zonder herbouwen
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - APACHE_DOCUMENT_ROOT=/var/www/html
+
+  # ── MySQL database ──────────────────────────────────────
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ""
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: wachtwoord_manager
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql   # Data blijft bewaard na herstart
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── phpMyAdmin (optioneel, handig om DB te bekijken) ────
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    ports:
+      - "8081:80"          # Bezoek http://localhost:8081
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: ""
+    depends_on:
+      - db
+
+volumes:
+  db_data:
